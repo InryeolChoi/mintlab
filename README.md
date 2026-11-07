@@ -1,6 +1,7 @@
 # 나만의 NFT 만들기 실습
 
-2026-11-07 NFT DApp 워크숍에서 Solidity로 토큰을 만들고 Sepolia에서 민팅을 실습했습니다. [원본 워크숍 자료](https://github.com/uno-gilbert/VIBE-MINT)
+2026-11-07 NFT DApp 워크숍에서 Solidity로 토큰을 만들고 Sepolia에서 민팅을 실습했습니다.  
+[원본 워크숍 자료](https://github.com/uno-gilbert/VIBE-MINT)  
 
 ## 구성
 
