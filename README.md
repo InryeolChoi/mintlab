@@ -1,7 +1,6 @@
 # VibeMint 실습
 
-2026-11-07 블록체인(NFT DApp) 워크숍에서 실습한 코드입니다.  
-원본 워크숍 자료: [uno-gilbert/VIBE-MINT](https://github.com/uno-gilbert/VIBE-MINT)   
+2026-11-07 블록체인(NFT DApp) 워크숍에서 실습한 코드.  
 
 ## 구성
 
