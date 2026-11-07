@@ -6,8 +6,8 @@
 
 | 경로 | 내용 |
 | --- | --- |
-| `contracts/VibeMintNFT.sol` | ERC721 NFT — 발행 한도, 유료 mint, 지갑당 제한, 일시정지, 재진입 방지, 인출 |
-| `contracts/GGToken.sol` | ERC20 토큰 — 같은 구조를 ERC20으로 바꿔 본 실습 |
+| `contracts/VibeMintNFT.sol` | ERC721 NFT — 발행 한도, 유료 mint(초과금 환불), 지갑당 제한, 화이트리스트, 일시정지, 재진입 방지, 인출, ERC-4906 메타데이터 갱신 알림 |
+| `contracts/GGToken.sol` | ERC20 토큰 — 초기 10만 개 발행, owner 추가 발행(한도 100만 개), 소각(burn) |
 | `frontend/` | React + wagmi + viem 민팅 DApp |
 
 ## 실행
