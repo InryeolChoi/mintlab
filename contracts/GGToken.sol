@@ -10,11 +10,11 @@ import "@openzeppelin/contracts@5.1.0/access/Ownable.sol";
 /// @title GGToken
 /// @notice Sepolia 테스트넷 교육용 ERC20. VibeMintNFT와 같은 구조를 ERC721 → ERC20으로 바꿔 본 실습
 ///         - 배포 시 owner에게 초기 물량 발행
-///         - 이후 owner가 전체 한도(MAX_SUPPLY) 안에서 추가 발행
+///         - 이후 owner가 현재 공급량 한도(MAX_SUPPLY) 안에서 추가 발행
 ///         - 누구나 자기 토큰을 소각(burn) 가능
 contract GGToken is ERC20, ERC20Capped, ERC20Burnable, Ownable {
     // ERC20은 decimals 기본값이 18이므로 10 ** 18을 곱해 "1개" 단위를 맞춤
-    uint256 public constant MAX_SUPPLY = 1_000_000 * 10 ** 18; // 전체 한도: 100만 개
+    uint256 public constant MAX_SUPPLY = 1_000_000 * 10 ** 18; // 현재 공급량 한도: 100만 개
     uint256 public constant INITIAL_SUPPLY = 100_000 * 10 ** 18; // 배포 시 발행: 10만 개
 
     // 이름 "GGToken", 심볼 "GG", 배포한 사람이 owner(관리자)가 됨
@@ -23,7 +23,7 @@ contract GGToken is ERC20, ERC20Capped, ERC20Burnable, Ownable {
     }
 
     /// @notice 관리자만 추가 발행. 한도를 넘으면 ERC20Capped가 되돌림(revert)
-    /// @param amount 최소 단위(wei) 기준. 10개면 10 * 10**18
+    /// @param amount GG의 최소 단위 기준. 10 GG면 10 * 10**18
     function mint(address to, uint256 amount) external onlyOwner {
         _mint(to, amount);
     }

@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>MintLab | NFT 워크숍 실습</title>
+  <style>
+    :root {
+      --paper: #edf3ff;
+      --ink: #13234a;
+      --muted: #455776;
+      --line: #9dafcf;
+      --blue: #173eae;
+      --white: #ffffff;
+      --yellow: #ffe48b;
+      font: 16px/1.65 system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
+    a { color: var(--blue); text-underline-offset: 0.2em; }
+    code { font-family: ui-monospace, monospace; font-size: 0.92em; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2.35rem, 7.5vw, 5.4rem); line-height: 1.08; letter-spacing: -0.065em; }
+    h2 { font-size: clamp(1.35rem, 3.1vw, 2.05rem); line-height: 1.3; letter-spacing: -0.035em; }
+    :focus-visible { outline: 3px solid #b33c1c; outline-offset: 4px; }
+
+    .frame { width: min(68rem, calc(100% - 2.5rem)); margin-inline: auto; }
+    .masthead { background: var(--ink); color: var(--white); padding: 2.7rem 0 3.2rem; }
+    .masthead .date { color: #c8d7ff; font-weight: 600; margin-bottom: 0.85rem; }
+    .masthead .intro { max-width: 43ch; margin-top: 1rem; }
+    .masthead nav { display: flex; flex-wrap: wrap; gap: 0.55rem 1.3rem; margin-top: 1.5rem; }
+    .masthead a { color: var(--yellow); }
+    .masthead a:focus-visible { outline-color: var(--yellow); }
+
+    .station {
+      display: grid;
+      grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+      gap: clamp(1rem, 4vw, 3rem);
+      padding-block: 2.65rem;
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 0.5rem;
+    }
+    .station-index { color: var(--blue); font-weight: 750; margin-bottom: 0.2rem; }
+    .station-copy { color: var(--muted); margin-top: 0.7rem; }
+    .instrument {
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--blue);
+      background: var(--white);
+      padding: clamp(0.9rem, 3vw, 1.55rem);
+    }
+    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    legend { font-weight: 700; margin-bottom: 0.45rem; }
+    input { accent-color: var(--blue); }
+    .choices, .switches { display: grid; gap: 0.4rem; }
+    .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .switches { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1rem; }
+    .choices label, .switches label {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.45rem;
+      padding: 0.55rem 0.65rem;
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .choices label:has(:checked), .switches label:has(:checked) {
+      background: var(--paper);
+      border-color: var(--blue);
+    }
+    input { margin: 0.35em 0 0; flex: none; }
+    .rail {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0 0;
+      background: var(--paper);
+    }
+    .rail li { padding: 0.5rem; border-bottom: 2px solid var(--line); text-align: center; color: var(--muted); }
+    .rail li[data-active] { border-color: var(--blue); color: var(--blue); font-weight: 750; }
+    .result { margin-top: 1rem; padding: 0.7rem 0.85rem; background: var(--yellow); border-left: 4px solid var(--ink); }
+    .result strong { display: block; }
+    .selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .selectors label { display: grid; gap: 0.35rem; font-weight: 700; }
+    select {
+      width: 100%;
+      min-height: 2.5rem;
+      border: 1px solid var(--line);
+      border-radius: 0;
+      background: var(--white);
+      color: var(--ink);
+      font: inherit;
+      padding: 0.35rem;
+    }
+    .hint { margin-top: 0.75rem; color: var(--muted); font-size: 0.92rem; }
+    .tokens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+    .token { padding: 0.65rem 0.75rem; border: 1px solid var(--line); overflow-wrap: anywhere; }
+    .token strong, .token code { display: block; }
+    footer { padding-block: 1.5rem 2rem; color: var(--muted); }
+    footer ul { margin-block: 0.35rem 0; padding-left: 1.25rem; }
+
+    @media (max-width: 48rem) {
+      .station { grid-template-columns: 1fr; padding-block: 1.8rem; }
+    }
+    @media (max-width: 32rem) {
+      .frame { width: calc(100% - 1.5rem); }
+      .choices, .switches, .tokens { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame">
+      <p class="date">MintLab / 2026-11-07</p>
+      <h1>민팅 실험실</h1>
+      <p class="intro">호출 방식과 판매 조건, 메타데이터 주소를 바꿔 보며 NFT 워크숍에서 생긴 질문을 다시 확인합니다. 이 페이지의 조작은 브라우저 안에서만 실행됩니다.</p>
+      <nav aria-label="실습 목차">
+        <a href="#execution">호출 방식</a>
+        <a href="#mint-rules">민팅 권한</a>
+        <a href="#metadata">토큰과 콘텐츠</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="frame">
+    <noscript><p>실습 결과를 바꿔 보려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+
+    <section class="station" id="execution" aria-labelledby="execution-title">
+      <div>
+        <p class="station-index">실험 1</p>
+        <h2 id="execution-title">어떤 호출이 체인에 남을까?</h2>
+        <p class="station-copy">Solidity 컨트랙트는 호출 데이터로 함수를 고릅니다. 같은 EVM 실행이라도 요청 방식에 따라 상태가 기록되는지가 달라집니다.</p>
+      </div>
+      <div class="instrument">
+        <form id="execution-form">
+          <fieldset>
+            <legend>호출 방식 선택</legend>
+            <div class="choices">
+              <label><input type="radio" name="call" value="read" checked> 소유자 조회</label>
+              <label><input type="radio" name="call" value="simulate"> 민팅 사전 실행</label>
+              <label><input type="radio" name="call" value="send"> 민팅 전송</label>
+            </div>
+          </fieldset>
+        </form>
+        <ol class="rail" aria-label="호출이 진행되는 단계">
+          <li data-stage="request">요청 생성</li>
+          <li data-stage="execute">EVM 실행</li>
+          <li data-stage="receipt">체인 영수증</li>
+        </ol>
+        <div class="result" role="status" aria-atomic="true">
+          <strong id="execution-result"></strong>
+          <p id="execution-detail"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="station" id="mint-rules" aria-labelledby="mint-title">
+      <div>
+        <p class="station-index">실험 2</p>
+        <h2 id="mint-title">판매를 꺼도 민팅이 될까?</h2>
+        <p class="station-copy">일반 판매를 끄고 허용 목록을 켠 다음, 일반 민팅과 화이트리스트 민팅을 번갈아 선택해 보세요.</p>
+      </div>
+      <div class="instrument">
+        <form id="mint-form">
+          <div class="selectors">
+            <label for="mint-method">호출 함수
+              <select id="mint-method" name="method">
+                <option value="public">mint()</option>
+                <option value="whitelist">whitelistMint()</option>
+                <option value="owner">ownerMint()</option>
+              </select>
+            </label>
+            <label for="mint-payment">보내는 ETH
+              <select id="mint-payment" name="payment">
+                <option value="exact">0.001 ETH</option>
+                <option value="low">0.0005 ETH</option>
+                <option value="high">0.002 ETH</option>
+                <option value="zero">0 ETH</option>
+              </select>
+            </label>
+          </div>
+          <fieldset class="switches">
+            <legend>배포와 호출자 상태</legend>
+            <label><input type="checkbox" name="sale" checked> 일반 판매 켜짐</label>
+            <label><input type="checkbox" name="paused"> 민팅 일시정지</label>
+            <label><input type="checkbox" name="listed"> 허용 목록에 등록</label>
+            <label><input type="checkbox" name="owner"> 관리자로 호출</label>
+            <label><input type="checkbox" name="soldOut"> 전체 100개 도달</label>
+            <label><input type="checkbox" name="walletFull"> 지갑당 유료 3개 도달</label>
+          </fieldset>
+        </form>
+        <div class="result" role="status" aria-atomic="true">
+          <strong id="mint-result"></strong>
+          <p id="mint-detail"></p>
+        </div>
+        <p class="hint">유효한 수신자에게 1개를 발행한다고 가정합니다. 호출자는 지갑 잔액과 가스가 충분하고 환불을 받을 수 있습니다. <code>ownerMint()</code>는 ETH를 받지 않고, 유료 민팅의 지갑별 한도는 관리자 발행에 적용되지 않습니다.</p>
+      </div>
+    </section>
+
+    <section class="station" id="metadata" aria-labelledby="metadata-title">
+      <div>
+        <p class="station-index">실험 3</p>
+        <h2 id="metadata-title">같은 CID면 같은 NFT일까?</h2>
+        <p class="station-copy">두 토큰의 참조 경로를 바꿔도 식별 정보가 그대로인지 확인해 보세요.</p>
+      </div>
+      <div class="instrument">
+        <form id="metadata-form">
+          <fieldset class="switches">
+            <legend>메타데이터 조건</legend>
+            <label><input type="checkbox" name="share" checked> B가 A의 초기 CID를 참조</label>
+            <label><input type="checkbox" name="update"> A 관리자가 기본 URI 변경</label>
+          </fieldset>
+        </form>
+        <div class="tokens">
+          <div class="token">
+            <strong>컨트랙트 A / 토큰 #1</strong>
+            <span>소유자 지갑 A</span>
+            <code id="uri-a"></code>
+          </div>
+          <div class="token">
+            <strong>컨트랙트 B / 토큰 #1</strong>
+            <span>소유자 지갑 B</span>
+            <code id="uri-b"></code>
+          </div>
+        </div>
+        <div class="result" role="status" aria-atomic="true">
+          <strong id="metadata-result"></strong>
+          <p id="metadata-detail"></p>
+        </div>
+        <p class="hint">위 주소는 예시입니다. CID로 콘텐츠를 식별하고, 컨트랙트 주소와 토큰 ID의 조합으로 한 네트워크에서 토큰을 식별합니다. 토큰 소유권과 원작자 확인에는 서로 다른 근거가 필요합니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="frame">
+    <strong>워크숍의 실제 Sepolia 기록</strong>
+    <ul>
+      <li><a href="https://sepolia.etherscan.io/tx/0xdeda688e8621041fcd7aff9c1d071c50682b1f4fd0ae4534cbf8379b4e96fbbf">일시정지 해제</a>와 <a href="https://sepolia.etherscan.io/tx/0x251bdb65c6a85427bc3a44d871f10b23170e22f870dde4025e4d120cdf4e9d9f">관리자 민팅 #1</a>은 같은 배포에서 실행했습니다.</li>
+      <li><a href="https://sepolia.etherscan.io/tx/0x241919e2e16a12e79f8c78ffa73af3f702c8cc24fe42667200ec1fe7f5fc205c">화이트리스트 민팅 #0</a>은 다른 배포에서 실행했습니다.</li>
+    </ul>
+  </footer>
+
+  <script>
+    const executionModes = {
+      read: {
+        title: "조회 결과를 반환",
+        detail: "ownerOf(1)을 eth_call로 읽으면 현재 소유자를 확인할 수 있습니다. 체인 영수증은 생기지 않습니다.",
+      },
+      simulate: {
+        title: "민팅이 성공할지 미리 확인",
+        detail: "현재 상태에서 mint()를 사전 실행해 예상 결과나 revert 사유를 봅니다. 체인 상태는 그대로입니다.",
+      },
+      send: {
+        title: "체인에 포함되면 영수증 생성",
+        detail: "지갑이 mint() 트랜잭션에 서명합니다. 블록에 포함돼 성공하면 토큰이 발행되며 영수증의 Transfer 로그에서 ID를 확인할 수 있습니다.",
+      },
+    };
+
+    function mintOutcome({ method, payment, sale, paused, listed, owner, soldOut, walletFull }) {
+      if (method === "owner" && payment !== "zero") {
+        return ["ETH를 받을 수 없음", "ownerMint()를 호출할 때 보내는 ETH를 0으로 설정하세요."];
+      }
+      if (method === "owner" && !owner) {
+        return ["OwnableUnauthorizedAccount", "관리자 계정만 ownerMint()를 호출할 수 있습니다."];
+      }
+      if (paused) {
+        return ["EnforcedPause", "일시정지 중에는 일반·화이트리스트·관리자 발행이 모두 막힙니다."];
+      }
+      if (method === "public" && !sale) {
+        return ["Public mint disabled", "일반 판매 스위치가 mint() 호출을 막습니다."];
+      }
+      if (method === "whitelist" && !listed) {
+        return ["Not whitelisted", "whitelistMint()를 호출한 주소가 허용 목록에 없습니다."];
+      }
+      if (method !== "owner" && (payment === "low" || payment === "zero")) {
+        return ["Insufficient payment", "유료 민팅에는 0.001 ETH 이상이 필요합니다."];
+      }
+      if (soldOut) {
+        return ["Max supply reached", "이 배포에서 발행할 수 있는 100개에 도달했습니다."];
+      }
+      if (method !== "owner" && walletFull) {
+        return ["Wallet limit reached", "일반·화이트리스트 민팅을 합쳐 이 지갑이 이미 3개를 발행했습니다."];
+      }
+      if (method === "owner") {
+        return ["발행 조건 충족", "관리자 발행은 민팅 대금과 유료 발행 지갑 한도를 적용하지 않습니다."];
+      }
+      if (payment === "high") {
+        return ["발행 조건 충족", "0.001 ETH를 민팅 대금으로 쓰고 초과분 0.001 ETH를 환불합니다."];
+      }
+      return ["발행 조건 충족", "이 상태에서 컨트랙트는 0.001 ETH를 받고 다음 토큰 1개를 발행할 수 있습니다."];
+    }
+
+    function metadataOutcome({ share, update }) {
+      const uriA = update ? "ipfs://CID-C/1" : "ipfs://CID-A/1";
+      const uriB = share ? "ipfs://CID-A/1" : "ipfs://CID-B/1";
+
+      if (update) {
+        return {
+          uriA,
+          uriB,
+          title: "A의 참조만 변경",
+          detail: "A가 참조하는 경로가 바뀌어도 A의 컨트랙트 주소, 토큰 ID, 소유자는 이 동작으로 바뀌지 않습니다.",
+        };
+      }
+      return {
+        uriA,
+        uriB,
+        title: share ? "같은 경로를 가리키는 두 토큰" : "서로 다른 메타데이터 경로",
+        detail: "A와 B의 토큰 ID는 모두 1이지만 컨트랙트가 달라 서로 다른 NFT입니다.",
+      };
+    }
+
+    function setText(id, text) {
+      document.getElementById(id).textContent = text;
+    }
+
+    function bindForm(id, render) {
+      const form = document.getElementById(id);
+      const update = () => render(new FormData(form));
+      form.addEventListener("change", update);
+      update();
+    }
+
+    bindForm("execution-form", (data) => {
+      const mode = data.get("call");
+      const { title, detail } = executionModes[mode];
+      const stages = document.querySelectorAll(".rail [data-stage]");
+      for (const stage of stages) {
+        stage.toggleAttribute("data-active", stage.dataset.stage !== "receipt" || mode === "send");
+      }
+      setText("execution-result", title);
+      setText("execution-detail", detail);
+    });
+
+    bindForm("mint-form", (data) => {
+      const [title, detail] = mintOutcome({
+        method: data.get("method"),
+        payment: data.get("payment"),
+        sale: data.has("sale"),
+        paused: data.has("paused"),
+        listed: data.has("listed"),
+        owner: data.has("owner"),
+        soldOut: data.has("soldOut"),
+        walletFull: data.has("walletFull"),
+      });
+      setText("mint-result", title);
+      setText("mint-detail", detail);
+    });
+
+    bindForm("metadata-form", (data) => {
+      const { uriA, uriB, title, detail } = metadataOutcome({
+        share: data.has("share"),
+        update: data.has("update"),
+      });
+      setText("uri-a", uriA);
+      setText("uri-b", uriB);
+      setText("metadata-result", title);
+      setText("metadata-detail", detail);
+    });
+  </script>
+</body>
+</html>
