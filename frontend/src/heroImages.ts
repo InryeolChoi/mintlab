@@ -6,6 +6,6 @@ export const HERO_IMAGE_BASE = import.meta.env.VITE_NFT_IMAGE_BASE ?? GITHUB_BAS
 
 export const HERO_COUNT = 53;
 
-export function heroImageUrl(heroIndex) {
+export function heroImageUrl(heroIndex: number): string {
   return `${HERO_IMAGE_BASE}/${heroIndex % HERO_COUNT}.jpg`;
 }

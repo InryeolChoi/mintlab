@@ -16,18 +16,18 @@ import {
   formatEther,
   parseEther,
   parseEventLogs,
+  zeroAddress,
 } from "viem";
-import { useEffect, useMemo, useState } from "react";
-import { vibeMintAbi, CONTRACT_ADDRESS, etherscan } from "./contract.js";
-import { SEPOLIA_CHAIN_ID } from "./wagmi.js";
-import { TxHashLink } from "./TxHashLink.jsx";
-import { HeroCardPreview } from "./HeroCardPreview.jsx";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { vibeMintAbi, CONTRACT_ADDRESS, HAS_CONTRACT_ADDRESS, etherscan } from "./contract";
+import { SEPOLIA_CHAIN_ID } from "./wagmi";
+import { TxHashLink } from "./TxHashLink";
+import { HeroCardPreview } from "./HeroCardPreview";
 
-const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 const FALLBACK_PRICE = parseEther("0.001");
 
 // 컨트랙트 revert 메시지 → 쉬운 한국어
-const REVERT_REASONS = {
+const REVERT_REASONS: Record<string, string> = {
   "Insufficient payment": "보낸 금액이 가격보다 적어요.",
   "Max supply reached": "100개가 모두 발행됐어요 (매진).",
   "Wallet limit reached": "이 지갑은 이미 최대 개수(3개)를 발행했어요.",
@@ -39,32 +39,37 @@ const REVERT_REASONS = {
 };
 
 /** wagmi/viem 에러를 화면에 보여줄 한 줄로 바꿈 */
-function explainError(err) {
+function explainError(err: Error | null | undefined): string | null {
   if (!err) return null;
-  if (!(err instanceof BaseError)) return err.message ?? String(err);
+  if (!(err instanceof BaseError)) return err.message;
 
   const rejected = err.walk(
-    (e) => e instanceof UserRejectedRequestError || e?.code === 4001
+    (e) => e instanceof UserRejectedRequestError || (e as { code?: unknown } | null)?.code === 4001
   );
   if (rejected || /user (rejected|denied)/i.test(err.message)) {
     return "MetaMask에서 승인하지 않았어요 (거부했거나 팝업을 닫았어요). 다시 눌러 팝업에서 「확인」을 눌러 주세요.";
   }
 
   const revert = err.walk((e) => e instanceof ContractFunctionRevertedError);
-  if (revert) {
+  if (revert instanceof ContractFunctionRevertedError) {
     const key = revert.reason ?? revert.data?.errorName;
-    return REVERT_REASONS[key] ?? `컨트랙트가 거절했어요: ${key ?? "알 수 없는 이유"}`;
+    return (key && REVERT_REASONS[key]) ?? `컨트랙트가 거절했어요: ${key ?? "알 수 없는 이유"}`;
   }
 
-  if (err.walk((e) => e?.name === "InsufficientFundsError")) {
+  if (err.walk((e) => e instanceof Error && e.name === "InsufficientFundsError")) {
     return "Sepolia ETH가 부족해요 (가격 + 가스비). Faucet으로 충전해 주세요.";
   }
 
   return err.shortMessage ?? err.message;
 }
 
+type ReadResult<T> =
+  | { status: "success"; result: T; error?: undefined }
+  | { status: "failure"; result?: undefined; error: Error };
+
 /** useReadContracts 결과에서 값만 꺼냄 (실패하면 undefined) */
-const pick = (entry) => (entry?.status === "success" ? entry.result : undefined);
+const pick = <T,>(entry: ReadResult<T> | undefined): T | undefined =>
+  entry?.status === "success" ? entry.result : undefined;
 
 function App() {
   const { address, isConnected, chainId } = useAccount();
@@ -72,15 +77,12 @@ function App() {
   const { disconnect } = useDisconnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
 
-  const hasAddress =
-    typeof CONTRACT_ADDRESS === "string" &&
-    /^0x[0-9a-fA-F]{40}$/.test(CONTRACT_ADDRESS) &&
-    CONTRACT_ADDRESS !== ZERO_ADDRESS;
+  const hasAddress = HAS_CONTRACT_ADDRESS;
   const isSepolia = chainId === SEPOLIA_CHAIN_ID;
   const contract = { address: CONTRACT_ADDRESS, abi: vibeMintAbi };
 
   // ---------- 1) 컨트랙트 상태 읽기 (한 번에 묶어서) ----------
-  const user = address ?? ZERO_ADDRESS;
+  const user = address ?? zeroAddress;
   const { data: reads, refetch: refetchReads } = useReadContracts({
     contracts: [
       { ...contract, functionName: "totalMinted" },
@@ -118,7 +120,7 @@ function App() {
   const { data: owners, refetch: refetchOwners } = useReadContracts({
     contracts: Array.from({ length: total }, (_, id) => ({
       ...contract,
-      functionName: "ownerOf",
+      functionName: "ownerOf" as const,
       args: [BigInt(id)],
     })),
     query: { enabled: hasAddress && !!address && total > 0 && (myBalance ?? 0n) > 0n },
@@ -127,7 +129,7 @@ function App() {
     if (!owners || !address) return [];
     return owners
       .map((o, id) => (pick(o)?.toLowerCase() === address.toLowerCase() ? id : null))
-      .filter((id) => id !== null);
+      .filter((id): id is number => id !== null);
   }, [owners, address]);
 
   // ---------- 3) mint 미리 시뮬레이션 (MetaMask 띄우기 전에 실패 이유 확인) ----------
@@ -151,7 +153,7 @@ function App() {
   const { writeContract, data: hash, isPending, error: writeError, reset } = useWriteContract();
   const { data: receipt, isLoading: isConfirming } = useWaitForTransactionReceipt({ hash });
 
-  const [selectedTokenId, setSelectedTokenId] = useState(null);
+  const [selectedTokenId, setSelectedTokenId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!receipt) return;
@@ -171,7 +173,7 @@ function App() {
   const busy = isPending || isConfirming;
   const priceLabel = formatEther(price);
 
-  const sendMint = (functionName) => {
+  const sendMint = (functionName: "mint" | "whitelistMint") => {
     reset();
     writeContract({
       ...contract,
@@ -322,7 +324,7 @@ function App() {
   );
 }
 
-function Stat({ label, children }) {
+function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="stat">
       {label}
@@ -331,8 +333,16 @@ function Stat({ label, children }) {
   );
 }
 
+interface MintButtonProps {
+  label: string;
+  sim: { error: Error | null; isLoading: boolean };
+  busy: boolean;
+  isPending: boolean;
+  onClick: () => void;
+}
+
 /** 시뮬레이션 결과에 따라 버튼을 막고, 막힌 이유를 바로 아래에 보여줌 */
-function MintButton({ label, sim, busy, isPending, onClick }) {
+function MintButton({ label, sim, busy, isPending, onClick }: MintButtonProps) {
   const blockedReason = sim.error ? explainError(sim.error) : null;
   return (
     <div>

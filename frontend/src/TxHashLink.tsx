@@ -1,6 +1,8 @@
+import type { Hash } from "viem";
+
 const SEPOLIA_TX_URL = "https://sepolia.etherscan.io/tx";
 
-export function TxHashLink({ hash }) {
+export function TxHashLink({ hash }: { hash?: Hash }) {
   if (!hash) return null;
 
   const start = hash.slice(0, 3);

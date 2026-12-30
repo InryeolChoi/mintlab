@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getHeroTraits } from "./heroCardTraits.js";
-import { heroImageUrl } from "./heroImages.js";
+import { getHeroTraits, type HeroTraits } from "./heroCardTraits";
+import { heroImageUrl } from "./heroImages";
 
 const CARD_W = 772;
 const CARD_H = 1200;
@@ -9,7 +9,14 @@ const INK = "#2a1e12";
 const GOLD = "#8a6228";
 const HIGHLIGHT = "#d8c498";
 
-function drawEngravedText(ctx, text, x, y, fontSize, align = "left") {
+function drawEngravedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  fontSize: number,
+  align: CanvasTextAlign = "left"
+) {
   ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
   ctx.textAlign = align;
   ctx.textBaseline = "middle";
@@ -32,7 +39,7 @@ function drawEngravedText(ctx, text, x, y, fontSize, align = "left") {
   ctx.globalAlpha = 1;
 }
 
-function composeCard(ctx, img, traits) {
+function composeCard(ctx: CanvasRenderingContext2D, img: HTMLImageElement, traits: HeroTraits) {
   ctx.clearRect(0, 0, CARD_W, CARD_H);
   ctx.drawImage(img, 0, 0, CARD_W, CARD_H);
 
@@ -41,14 +48,21 @@ function composeCard(ctx, img, traits) {
   drawEngravedText(ctx, traits.ability, CARD_W / 2, CARD_H - 92, 44, "center");
 }
 
-export function HeroCardPreview({ tokenId, compact = false }) {
-  const canvasRef = useRef(null);
-  const [status, setStatus] = useState("loading");
+interface HeroCardPreviewProps {
+  tokenId: number;
+  compact?: boolean;
+}
+
+type ImageStatus = "loading" | "ready" | "error";
+
+export function HeroCardPreview({ tokenId, compact = false }: HeroCardPreviewProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [status, setStatus] = useState<ImageStatus>("loading");
   const traits = useMemo(() => getHeroTraits(tokenId), [tokenId]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || tokenId === undefined || tokenId === null) return;
+    if (!canvas) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;

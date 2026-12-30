@@ -15,7 +15,7 @@ const GOLD_CONDITIONS = [
 const ABILITIES = ["🃟1", "🃟2", "🃟3∞", "⚔", "🛡", "—"];
 
 /** Deterministic pseudo-random from tokenId (same token → same traits in UI). */
-function mulberry32(seed) {
+function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -25,8 +25,16 @@ function mulberry32(seed) {
   };
 }
 
-/** @param {number} tokenId */
-export function getHeroTraits(tokenId) {
+export interface HeroTraits {
+  tokenId: number;
+  heroIndex: number;
+  hero: string;
+  score: number;
+  gold: string;
+  ability: string;
+}
+
+export function getHeroTraits(tokenId: number): HeroTraits {
   const id = Math.max(0, Math.floor(tokenId));
   const rng = mulberry32(id * 2654435761 + 1013904223);
   const heroIndex = id % manifest.length;

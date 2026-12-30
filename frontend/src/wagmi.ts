@@ -10,4 +10,11 @@ export const config = createConfig({
   },
 });
 
+// useAccount·useBalance 같은 wagmi 훅이 이 설정의 체인 타입을 쓰도록 등록
+declare module "wagmi" {
+  interface Register {
+    config: typeof config;
+  }
+}
+
 export const SEPOLIA_CHAIN_ID = sepolia.id;
